@@ -1,1 +1,17 @@
-
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - name: Pilih zip terbaru
+        run: |
+          best=$(for z in BukuKontrak*.zip; do echo "$(unzip -p "$z" src/main/resources/plugin.yml | awk '/^version:/{print $2}') $z"; done | sort -V | tail -1 | cut -d' ' -f2-)
+          echo "Dipakai: $best"
+          unzip -o "$best" -d proyek
+      - run: mvn -B package -f proyek/pom.xml
+      - uses: actions/upload-artifact@v4
+        with: {name: BukuKontrak, path: proyek/target/*.jar}
